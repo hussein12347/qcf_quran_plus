@@ -183,17 +183,17 @@ class _QuranLineState extends State<QuranLine> {
     return r;
   }
 
-  /// Builds the list of [InlineSpan]s that represent the visual content of the line.
+  /// Builds one widget per ayah in the line, in reading order.
   ///
   /// This method iterates over all parsed ayahs and their words, applying
   /// highlights and attaching gestures where appropriate. It also handles
   /// zero-width spaces (skipped) and regular spaces (rendered with a shrunken
   /// style to avoid layout issues).
-  List<InlineSpan> _buildDisplayChildren() {
+  List<Widget> _buildDisplayChildren() {
     // Clean up recognizers from previous builds to prevent leaks.
     _disposeRecognizers();
 
-    final children = <InlineSpan>[];
+    final children = <Widget>[];
 
     for (int ayahIdx = 0; ayahIdx < widget.parsedAyahs.length; ayahIdx++) {
       final ayahData = widget.parsedAyahs[ayahIdx];
@@ -285,27 +285,24 @@ class _QuranLineState extends State<QuranLine> {
         );
       }
 
-      // Wrap the ayah spans in a WidgetSpan so we can attach a long-press
+      // Wrap the ayah spans in a widget so we can attach a long-press
       // gesture and a background decoration for verse-level highlights.
       children.add(
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onLongPressStart: widget.onLongPress == null
-                ? null
-                : (d) => widget.onLongPress!(surah, ayah, d),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4.0),
-                color: isAyahHighlighted
-                    ? highlightColor.withValues(alpha: 0.4)
-                    : null,
-              ),
-              child: Text.rich(
-                TextSpan(children: wordSpans),
-                textDirection: TextDirection.rtl,
-              ),
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onLongPressStart: widget.onLongPress == null
+              ? null
+              : (d) => widget.onLongPress!(surah, ayah, d),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4.0),
+              color: isAyahHighlighted
+                  ? highlightColor.withValues(alpha: 0.4)
+                  : null,
+            ),
+            child: Text.rich(
+              TextSpan(children: wordSpans),
+              textDirection: TextDirection.rtl,
             ),
           ),
         ),
@@ -332,7 +329,19 @@ class _QuranLineState extends State<QuranLine> {
         textDirection: TextDirection.rtl,
         text: TextSpan(
           style: _mainTextStyle,
-          children: _buildDisplayChildren(),
+          children: [
+            // The ayahs sit in a Row rather than in a WidgetSpan each: the
+            // order of several WidgetSpans in one RTL paragraph is up to the
+            // text engine, while a Row states it.
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: TextDirection.rtl,
+                children: _buildDisplayChildren(),
+              ),
+            ),
+          ],
         ),
       ),
     );

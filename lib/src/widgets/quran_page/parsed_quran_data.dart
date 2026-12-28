@@ -77,7 +77,7 @@ class ParsedAyahData {
 /// This is a pure function and is therefore safe to call from any isolate.
 ///
 /// The parsing process:
-/// 1. Iterates over the ayahs in reverse order (as they appear in the line).
+/// 1. Iterates over the ayahs in reading order.
 /// 2. Normalizes the ayah text and splits it into logical words.
 /// 3. Strips the trailing ayah-number glyph from the QCF data.
 /// 4. Maps each logical word to one or more QCF glyphs, preserving spaces
@@ -93,8 +93,8 @@ List<ParsedAyahData> parseLine(
 ) {
   final result = <ParsedAyahData>[];
 
-  // Process ayahs in reverse order because they are laid out right-to-left.
-  for (final ayah in line.ayahs.toList().reversed) {
+  // Reading order. Placing them from right to left is up to [QuranLine].
+  for (final ayah in line.ayahs) {
     // Normalize the plain text and extract logical words.
     final ayaText = ayah.ayah.replaceAll('\n', ' ').trim();
     final logicalWords = ayaText.split(_wordSplitRegex).where((w) {
